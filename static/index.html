@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f3d32">
+  <meta name="theme-color" content="#0f1714">
   <title>问枝 · 会分叉的聊天</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <script src="/static/theme-init.js"></script>
   <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/vendor/katex/katex.min.js" defer></script>
@@ -97,6 +98,12 @@
           <p id="tree-subtitle" class="tree-subtitle">从一个问题开始，什么时候分叉由你决定</p>
         </div>
         <div class="topbar-right">
+          <button id="theme-toggle" class="theme-toggle-btn" type="button" title="切换到暗色主题" aria-label="切换到暗色主题">
+            <span id="theme-toggle-icon" class="theme-toggle-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8 8 0 019.3 4.6 8.4 8.4 0 1020 15.2z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span id="theme-toggle-text" class="theme-toggle-text">暗色</span>
+          </button>
           <span id="readonly-badge" class="readonly-badge" title="联网搜索关闭时不会发送任何工具">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20c4-2 7-5.5 7-10a7 7 0 10-14 0c0 4.5 3 8 7 10z" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <span id="readonly-badge-text">只聊天，不碰工具</span>

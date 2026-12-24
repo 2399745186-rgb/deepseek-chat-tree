@@ -23,6 +23,7 @@
   const MAX_SIDEBAR_WIDTH = 520;
   const MIN_MAIN_WIDTH = 420;
   const SIDEBAR_WIDTH_STORAGE_KEY = `${UI_STORAGE_PREFIX}.sidebarWidth`;
+  const THEME_STORAGE_KEY = `${UI_STORAGE_PREFIX}.theme`;
   const FULL_MAP_MIN_SCALE = 0.08;
   const FULL_MAP_OPEN_MIN_SCALE = 0.55;
   const FULL_MAP_MAX_SCALE = 2.4;
@@ -57,9 +58,12 @@
     chainCaret: `<svg class="chain-caret" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 9l5.5 5.5L17.5 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     globe: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.7 5.2 3.7 8.5s-1.3 6.2-3.7 8.5c-2.4-2.3-3.7-5.2-3.7-8.5s1.3-6.2 3.7-8.5z" stroke="currentColor" stroke-width="1.5"/></svg>`,
     copy: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M15 9V6.5A1.5 1.5 0 0013.5 5h-7A1.5 1.5 0 005 6.5v9A1.5 1.5 0 006.5 17H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    moon: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8 8 0 019.3 4.6 8.4 8.4 0 1020 15.2z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    sun: `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   };
 
   const state = {
+    theme: "dark",
     settings: null,
     trees: [],
     treeId: null,
@@ -120,6 +124,9 @@
     refs.sidebarFootNote = document.getElementById("sidebar-foot-note");
     refs.newTreeBtn = document.getElementById("new-tree-btn");
     refs.topNewBtn = document.getElementById("top-new-btn");
+    refs.themeToggle = document.getElementById("theme-toggle");
+    refs.themeToggleIcon = document.getElementById("theme-toggle-icon");
+    refs.themeToggleText = document.getElementById("theme-toggle-text");
     refs.treeSelect = document.getElementById("tree-select");
     refs.deleteTreeBtn = document.getElementById("delete-tree-btn");
     refs.treeMeta = document.getElementById("tree-meta");
@@ -540,6 +547,27 @@
       }
     }
     return copied;
+  }
+
+  function applyTheme(theme, { persist = true } = {}) {
+    const next = theme === "dark" ? "dark" : "light";
+    state.theme = next;
+    document.documentElement.dataset.theme = next;
+    const dark = next === "dark";
+    const label = dark ? "切换到亮色主题" : "切换到暗色主题";
+    if (refs.themeToggle) {
+      refs.themeToggle.setAttribute("aria-label", label);
+      refs.themeToggle.title = label;
+    }
+    if (refs.themeToggleIcon) {
+      refs.themeToggleIcon.innerHTML = dark ? ICONS.sun : ICONS.moon;
+    }
+    if (refs.themeToggleText) {
+      refs.themeToggleText.textContent = dark ? "亮色" : "暗色";
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0f1714" : "#1f3d32");
+    if (persist) writeUiStorage(THEME_STORAGE_KEY, next);
   }
 
   // ------------------------------------------------------------------
@@ -3385,6 +3413,14 @@
   // ------------------------------------------------------------------
 
   function bindEvents() {
+    refs.themeToggle.addEventListener("click", () => {
+      applyTheme(state.theme === "dark" ? "light" : "dark");
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === THEME_STORAGE_KEY) {
+        applyTheme(event.newValue === JSON.stringify("dark") ? "dark" : "light", { persist: false });
+      }
+    });
     refs.menuBtn.addEventListener("click", openSidebar);
     refs.sidebarCloseBtn.addEventListener("click", closeSidebar);
     refs.sidebarScrim.addEventListener("click", closeSidebar);
@@ -3565,6 +3601,8 @@
     state.foldLongChains = readUiStorage(`${UI_STORAGE_PREFIX}.foldLongChains`, false) === true;
     state.webSearchEnabled = readUiStorage(`${UI_STORAGE_PREFIX}.webSearch`, false) === true;
     cacheRefs();
+    state.theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    applyTheme(state.theme, { persist: false });
     const savedSidebarWidth = Number(readUiStorage(SIDEBAR_WIDTH_STORAGE_KEY, DEFAULT_SIDEBAR_WIDTH));
     state.sidebarWidth = clampDesiredSidebarWidth(
       Number.isFinite(savedSidebarWidth) ? savedSidebarWidth : DEFAULT_SIDEBAR_WIDTH
