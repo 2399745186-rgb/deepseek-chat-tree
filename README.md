@@ -6,6 +6,8 @@
 
 > 非官方开源项目，与 DeepSeek 没有隶属或合作关系。使用联网搜索、语音识别和模型 API 会产生 DeepSeek 账号下的用量，费用由使用者自己的账号承担。
 
+![查看全图：根在左，分支向右横排](screenshots/18-full-map-41-nodes.png)
+
 ![问枝：从一条回答长出两条分支](screenshots/03-branching.png)
 
 ## 功能
@@ -23,7 +25,7 @@
 
 更多截图见 [screenshots/](screenshots/)；图中对话由测试用的本地 Mock 模型生成，不包含任何用户的真实聊天记录。
 
-![公式渲染：独立公式、行内公式与含公式的追问建议](screenshots/27-math-rendering.png)
+
 
 ## 快速开始
 
@@ -84,7 +86,7 @@ chmod +x start.command
 5. 「查看全图」打开宽面板：根在左、分支向右排，当前路径有高亮；可点节点跳转，拖动或滚轮平移缩放，点「适应窗口」看全树。开启「折叠长链」可以把连续的单孩子长链收成摘要，点摘要再展开。折叠偏好和侧栏宽度保存在浏览器 `localStorage`。
 6. 「新的对话树」或右上角「新对话」进入草稿欢迎页，发出第一个问题后才真正创建树；不同树之间互不共享上下文。
 
-![查看全图：根在左，分支向右横排](screenshots/18-full-map-41-nodes.png)
+
 
 ### 思考与联网搜索
 
@@ -92,8 +94,7 @@ chmod +x start.command
 - 联网搜索只对 `deepseek-flash` 开放。开启后请求发送 `tools: [{"type": "deepseek_web_search"}]`、不发送 `response_format`，由服务端决定是否检索；来源来自 DeepSeek 返回的 `annotations` 与 `server_tool_calls`，显示在回答下方。设置里的「允许联网搜索」是总开关，关闭后按钮隐藏。
 - 同时开启思考和联网时使用 DeepSeek 的深度思考搜索；本地会保存并回传历史助手消息的 `reasoning_content` 与 `server_tool_calls`，旧消息缺少这些字段时用空值占位。关闭联网后恢复普通 JSON 回答和追问建议。
 - 联网时 `prompt_tokens` 还包含服务端检索和抓取网页的输入，不同问题用量可能明显波动，不代表本地历史丢失。
-
-![联网搜索的回答与来源](screenshots/22-web-search-answer.png)
+- 
 
 ### 上下文压缩与监测
 
