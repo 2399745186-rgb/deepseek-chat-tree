@@ -1,0 +1,29 @@
+name: Apply screenshot update
+
+on:
+  push:
+    paths:
+      - .github/workflows/apply-image-update.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move uploaded screenshot into screenshots folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f 18-full-map-41-nodes.png
+          git mv -f 18-full-map-41-nodes.png screenshots/18-full-map-41-nodes.png
+          test ! -e 18-full-map-41-nodes.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "docs: update full-map screenshot"
+          git push origin HEAD:main
