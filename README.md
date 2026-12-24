@@ -6,7 +6,7 @@
 
 > 非官方开源项目，与 DeepSeek 没有隶属或合作关系。使用联网搜索、语音识别和模型 API 会产生 DeepSeek 账号下的用量，费用由使用者自己的账号承担。
 
-![查看全图：根在左，分支向右横排](screenshots/18-full-map-41-nodes.png)
+![查看全图：根在左，分支向右横排](screenshots/tree.png)
 ![问枝：从一条回答长出两条分支](screenshots/03-branching.png)
 
 ## 功能
