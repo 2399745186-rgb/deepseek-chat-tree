@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3d32">
+  <title>问枝 · 会分叉的聊天</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/katex/katex.min.js" defer></script>
+  <script src="/static/vendor/marked.min.js" defer></script>
+  <script src="/static/vendor/purify.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app">
+    <aside id="sidebar" class="sidebar" aria-label="对话树导航">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M20 34V13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M20 21c-5.2 0-8.5-3-10-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M20 16c4.4 0 7.6-2.6 9-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="10" cy="12.5" r="2.8" fill="currentColor"/>
+              <circle cx="29.2" cy="8.5" r="2.8" fill="currentColor"/>
+              <circle cx="20" cy="11" r="2.8" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">问枝</span>
+            <span class="brand-tag">会分叉的聊天</span>
+          </span>
+        </div>
+        <button id="sidebar-close-btn" class="icon-button sidebar-close" type="button" aria-label="收起侧栏" title="收起侧栏">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <button id="new-tree-btn" class="new-tree-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        新的对话树
+      </button>
+
+      <div class="sidebar-block switch-block">
+        <label class="sidebar-label" for="tree-select">我的对话树</label>
+        <div class="tree-select-row">
+          <div class="select-wrap">
+            <select id="tree-select" aria-label="切换对话树"></select>
+            <svg class="select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <button id="delete-tree-btn" class="icon-button sidebar-icon-btn" type="button" title="删除当前对话树" aria-label="删除当前对话树">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12.2h8.4L17 7M10 10.8v5M14 10.8v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-block map-block">
+        <div class="sidebar-heading">
+          <span>当前路径</span>
+          <span id="tree-meta" class="sidebar-meta"></span>
+        </div>
+        <div class="map-toolbar">
+          <button id="open-full-map-btn" class="open-full-map-btn" type="button" title="在宽面板里查看完整对话树，可缩放、拖动" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6.5h7M4 12h4M4 17.5h7M15 5.5v4M15 5.5h5M15 5.5l-3 3M15 14.5v4M15 18.5h5M15 18.5l-3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>查看全图</span>
+            <span id="full-map-count" class="full-map-count" aria-hidden="true"></span>
+          </button>
+          <span class="map-hint" title="点击每行右侧的 2 / 5 可以展开同级分支切换">点序号 · 换同级</span>
+        </div>
+        <nav id="tree-map" class="tree-map path-map" aria-label="当前对话路径"></nav>
+        <p class="path-footnote">只显示当前路径 · 完整结构见「查看全图」</p>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="model-chip" class="model-chip" type="button" title="模型设置">
+          <span id="model-dot" class="status-dot"></span>
+          <span id="model-chip-text" class="model-chip-text">正在读取设置…</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 7.5l-4.5 4.5 4.5 4.5M14.5 7.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="sidebar-foot-note" class="sidebar-foot-note">纯聊天 · 不调用任何工具</div>
+      </div>
+    </aside>
+
+    <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度" aria-controls="sidebar" aria-valuemin="240" aria-valuemax="520" aria-valuenow="300" tabindex="0" title="拖动调整侧栏宽度，双击恢复默认宽度"></div>
+
+    <div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-btn" class="icon-button menu-btn" type="button" aria-label="打开侧栏" title="打开侧栏">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="tree-title" class="tree-title">新的对话树</h1>
+          <p id="tree-subtitle" class="tree-subtitle">从一个问题开始，什么时候分叉由你决定</p>
+        </div>
+        <div class="topbar-right">
+          <span id="readonly-badge" class="readonly-badge" title="联网搜索关闭时不会发送任何工具">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20c4-2 7-5.5 7-10a7 7 0 10-14 0c0 4.5 3 8 7 10z" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span id="readonly-badge-text">只聊天，不碰工具</span>
+          </span>
+          <button id="top-new-btn" class="top-new-btn" type="button" title="开始一棵新的对话树">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            新对话
+          </button>
+        </div>
+      </header>
+
+      <div id="setup-banner" class="setup-banner" hidden>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8v5M12 16.5v.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span>还没有配置模型 API。填好 Key 后，就可以开始聊天了。</span>
+        <button id="banner-settings-btn" type="button">去设置</button>
+      </div>
+
+      <div id="context-bar" class="context-bar" hidden>
+        <div class="context-main">
+          <span class="context-dot" aria-hidden="true"></span>
+          <span id="context-text" class="context-text"></span>
+        </div>
+        <div id="context-meter" class="context-monitor-mini" hidden>
+          <div class="context-meter-track" aria-hidden="true"><div id="context-meter-fill" class="context-meter-fill"></div></div>
+          <span id="context-meter-label" class="context-meter-label"></span>
+        </div>
+        <div class="context-actions">
+          <button id="context-monitor-btn" class="context-btn context-btn-quiet" type="button" title="查看上下文用量、阈值和最近趋势">监测</button>
+          <button id="context-view-btn" class="context-btn" type="button" hidden>查看摘要</button>
+          <button id="context-restore-btn" class="context-btn context-btn-quiet" type="button" hidden>恢复原文</button>
+          <button id="context-compress-btn" class="context-btn context-btn-primary" type="button">压缩当前上下文</button>
+        </div>
+      </div>
+
+      <section id="chat-scroll" class="chat-scroll" aria-label="聊天内容">
+        <div id="welcome" class="welcome">
+          <div class="welcome-art" aria-hidden="true">
+            <svg viewBox="0 0 320 150" fill="none">
+              <path class="art-line art-line-main" d="M160 140V70" />
+              <path class="art-line" d="M160 112c-25 0-42-14-56-44" />
+              <path class="art-line" d="M160 98c24 0 43-18 56-42" />
+              <path class="art-line art-line-soft" d="M104 68C86 52 72 48 50 48" />
+              <path class="art-line art-line-soft" d="M216 56c15-17 31-24 52-24" />
+              <circle class="art-dot art-dot-root" cx="160" cy="70" r="7" />
+              <circle class="art-dot" cx="104" cy="68" r="6" />
+              <circle class="art-dot art-dot-soft" cx="50" cy="48" r="4.5" />
+              <circle class="art-dot art-dot-2" cx="216" cy="56" r="6" />
+              <circle class="art-dot art-dot-soft" cx="268" cy="32" r="4.5" />
+            </svg>
+          </div>
+          <p class="welcome-kicker">一棵只属于你的聊天树</p>
+          <h2 class="welcome-title">一个问题，<br>长出许多条路。</h2>
+          <p class="welcome-desc">每次回答只看得见自己这条路径。顺着聊、随时另开一枝，都由你决定——答案旁边的追问只是建议，点哪一条，才长哪一条分支。</p>
+          <div class="welcome-examples">
+            <span class="examples-label">不知道从哪开始？试试</span>
+            <div class="example-list">
+              <button class="example-chip" type="button" data-example="我想研究一个主题，但还没想好具体方向。先帮我理解一个值得下手的问题可以从哪些角度切入？">帮我找一个值得下手的研究角度</button>
+              <button class="example-chip" type="button" data-example="请用通俗的语言解释：为什么会有四季？">为什么会有四季？</button>
+              <button class="example-chip" type="button" data-example="如何判断一个研究方法是否值得继续深入？">如何判断一个方法是否值得继续？</button>
+            </div>
+          </div>
+          <div class="welcome-steps" aria-label="使用方式">
+            <div class="welcome-step"><span>01</span><p>问出第一个问题</p></div>
+            <div class="welcome-step"><span>02</span><p>看回答，挑一条追问</p></div>
+            <div class="welcome-step"><span>03</span><p>想分叉时，回到旧回答</p></div>
+          </div>
+        </div>
+        <div id="conversation" class="conversation" aria-live="polite"></div>
+      </section>
+
+      <footer class="composer-area">
+        <div id="reply-target" class="reply-target" hidden>
+          <span class="reply-target-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 5v8a4 4 0 004 4h10M15 13l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span id="reply-target-text" class="reply-target-text"></span>
+          <button id="reply-target-cancel" class="reply-target-cancel" type="button" aria-label="取消从这个回答分叉" title="取消分叉">取消</button>
+        </div>
+        <form id="composer" class="composer" autocomplete="off">
+          <textarea id="composer-input" class="composer-input" rows="1" maxlength="8000" placeholder="输入一个根问题，开始这棵树…" aria-label="输入问题"></textarea>
+          <button id="voice-btn" class="voice-btn" type="button" aria-pressed="false" title="语音输入（DeepSeek ASR）">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 11.5a6.2 6.2 0 0012.4 0M12 17.7V21M8.5 21h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span id="voice-btn-text">语音</span>
+          </button>
+          <button id="web-search-btn" class="web-search-toggle" type="button" aria-pressed="false" title="开启 DeepSeek 联网搜索（仅 deepseek-flash）">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.7 5.2 3.7 8.5s-1.3 6.2-3.7 8.5c-2.4-2.3-3.7-5.2-3.7-8.5s1.3-6.2 3.7-8.5z" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>联网</span>
+          </button>
+          <button id="thinking-btn" class="thinking-btn" type="button" aria-pressed="false" title="开启或关闭思考模式">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8L12 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+            <span id="thinking-btn-text">思考</span>
+          </button>
+          <select id="thinking-effort-select" class="thinking-effort-select" aria-label="思考强度" title="思考强度">
+            <option value="low">low</option>
+            <option value="high">high</option>
+            <option value="max">max</option>
+          </select>
+          <button id="send-btn" class="send-btn" type="submit" title="发送（Enter）" aria-label="发送">
+            <svg class="send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="send-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+        <div class="composer-hint">
+          <span id="composer-tip">Enter 发送 · Shift + Enter 换行</span>
+          <span id="char-count" class="char-count" hidden></span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="assertive" aria-atomic="true"></div>
+
+  <div id="node-menu" class="node-menu" role="menu" aria-label="节点操作" hidden>
+    <button id="node-menu-rename" class="node-menu-item" type="button" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20l4.2-1 10.4-10.4a2.1 2.1 0 000-3l-.2-.2a2.1 2.1 0 00-3 0L5 15.8 4 20zM13.5 7.5l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="node-menu-rename-text">重命名</span>
+    </button>
+    <button id="node-menu-delete" class="node-menu-item danger" type="button" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12.2h8.4L17 7M10 10.8v5M14 10.8v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="node-menu-delete-text">删除这一支</span>
+    </button>
+  </div>
+
+  <div id="full-map" class="full-map" role="dialog" aria-modal="true" aria-labelledby="full-map-title" hidden>
+    <div id="full-map-backdrop" class="full-map-backdrop"></div>
+    <section class="full-map-panel" role="document">
+      <header class="full-map-head">
+        <div class="full-map-heading">
+          <span class="full-map-kicker">完整对话树</span>
+          <h2 id="full-map-title" class="full-map-title">全图</h2>
+          <p id="full-map-subtitle" class="full-map-subtitle"></p>
+        </div>
+        <div class="full-map-tools" role="toolbar" aria-label="全图操作">
+          <button id="fold-chains-btn" class="full-map-tool full-map-fold" type="button" aria-pressed="false" title="把连续只有一个孩子的问题收成可展开的摘要" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 13.5l3-3M8.6 15.4l-1.7 1.7a3.2 3.2 0 01-4.5-4.5l2.7-2.7a3.2 3.2 0 014.5 0M15.4 8.6l1.7-1.7a3.2 3.2 0 014.5 4.5l-2.7 2.7a3.2 3.2 0 01-4.5 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>折叠长链</span>
+          </button>
+          <span class="full-map-tools-sep" aria-hidden="true"></span>
+          <div class="full-map-zoom-group" role="group" aria-label="缩放">
+            <button id="full-map-zoom-out-btn" class="full-map-tool full-map-zoom-btn" type="button" aria-label="缩小" title="缩小（-）">−</button>
+            <span id="full-map-zoom-label" class="full-map-zoom-label" aria-live="polite">100%</span>
+            <button id="full-map-zoom-in-btn" class="full-map-tool full-map-zoom-btn" type="button" aria-label="放大" title="放大（+）">+</button>
+          </div>
+          <button id="full-map-fit-btn" class="full-map-tool" type="button" title="让完整树适应窗口（0）">适应窗口</button>
+          <button id="full-map-close-btn" class="icon-button full-map-close" type="button" aria-label="关闭全图" title="关闭（Esc）">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="full-map-viewport" class="full-map-viewport" tabindex="0" role="group" aria-label="对话树全图：拖动平移，滚轮或加减号缩放，点击节点查看该分支">
+        <div id="full-map-stage" class="full-map-stage">
+          <svg id="full-map-links" class="full-map-links" aria-hidden="true"></svg>
+          <div id="full-map-nodes" class="full-map-nodes"></div>
+        </div>
+        <div class="full-map-hint" aria-hidden="true">拖动平移 · 滚轮缩放 · 点击节点查看该分支</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="summary-modal" class="modal summary-modal" role="dialog" aria-modal="true" aria-labelledby="summary-title" hidden>
+    <div id="summary-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel summary-panel" role="document">
+      <div class="modal-head">
+        <div>
+          <h2 id="summary-title" class="modal-title">上下文摘要</h2>
+          <p id="summary-subtitle" class="modal-subtitle">这是一份只用于之后模型调用的检查点摘要，原始问答仍完整保留。</p>
+        </div>
+        <button id="summary-close-btn" class="icon-button modal-close" type="button" aria-label="关闭摘要" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="summary-meta" class="summary-meta"></div>
+      <div id="summary-content" class="summary-content md"></div>
+      <div class="modal-actions summary-actions">
+        <span class="field-help summary-footnote">摘要只改变之后发送给模型的上下文，不会改写或删除已有问答。</span>
+        <div class="modal-actions-right">
+          <button id="summary-restore-btn" class="secondary-button summary-restore-btn" type="button">恢复原文</button>
+          <button id="summary-close-foot-btn" class="primary-button" type="button">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="context-monitor-modal" class="modal context-monitor-modal" role="dialog" aria-modal="true" aria-labelledby="context-monitor-title" hidden>
+    <div id="context-monitor-backdrop" class="modal-backdrop"></div>
+    <div class="modal-panel context-monitor-panel" role="document">
+      <div class="modal-head">
+        <div>
+          <h2 id="context-monitor-title" class="modal-title">上下文监测</h2>
+          <p class="modal-subtitle">根据接口返回的 <code>prompt_tokens</code> 统计，不会额外调用模型。</p>
+        </div>
+        <button id="context-monitor-close-btn" class="icon-button modal-close" type="button" aria-label="关闭上下文监测" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="context-monitor-body" class="context-monitor-body"></div>
+      <div class="modal-actions monitor-actions">
+        <span class="field-help monitor-footnote">prompt_tokens 是上一轮请求的实际输入；新问题会让下一轮略有增加。</span>
+        <div class="modal-actions-right">
+          <button id="context-monitor-view-btn" class="secondary-button" type="button" hidden>查看摘要</button>
+          <button id="context-monitor-compress-btn" class="primary-button" type="button">压缩当前上下文</button>
+          <button id="context-monitor-close-foot-btn" class="secondary-button" type="button">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="modal-backdrop" data-action="close-settings"></div>
+    <div class="modal-panel" role="document">
+      <div class="modal-head">
+        <div>
+          <h2 id="settings-title" class="modal-title">模型设置</h2>
+          <p class="modal-subtitle">默认只用普通 Chat Completions；联网搜索、语音输入和思考模式都可以开关。</p>
+        </div>
+        <button id="settings-close-btn" class="icon-button modal-close" type="button" aria-label="关闭设置" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="settings-form" class="settings-form" novalidate>
+        <label class="field">
+          <span class="field-label">Base URL</span>
+          <input id="settings-base-url" name="base_url" type="url" spellcheck="false" autocomplete="off" placeholder="https://api.deepseek.com">
+          <span class="field-help">OpenAI 兼容的服务地址，一般不需要带 /chat/completions。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">API Key</span>
+          <input id="settings-api-key" name="api_key" type="password" spellcheck="false" autocomplete="new-password" placeholder="粘贴你的 API Key">
+          <span id="api-key-help" class="field-help">只保存在这台电脑的本地数据库里，不会发送到别处。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">模型名称</span>
+          <input id="settings-model" name="model" type="text" spellcheck="false" autocomplete="off" placeholder="deepseek-flash">
+          <span class="field-help">DeepSeek 官方接口可用：<code>deepseek-flash</code> 或 <code>deepseek-v4-pro</code>。</span>
+        </label>
+        <div class="settings-section">
+          <div class="settings-section-title">上下文压缩</div>
+          <label class="toggle-field" for="settings-auto-compress">
+            <input id="settings-auto-compress" name="auto_compress" type="checkbox">
+            <span class="toggle-copy">
+              <span class="toggle-title">自动压缩较早的上下文</span>
+              <span class="field-help">发送前读取上一轮接口返回的 <code>prompt_tokens</code>，达到阈值时先生成摘要；默认关闭，至少间隔“保留最近几轮”才会再次自动压缩。</span>
+            </span>
+          </label>
+          <div class="settings-grid">
+            <label class="field">
+              <span class="field-label">触发阈值（tokens）</span>
+              <input id="settings-compress-threshold" name="compress_threshold" type="number" min="500" max="900000" step="500" inputmode="numeric">
+              <span class="field-help">500–900000，默认 258000。</span>
+            </label>
+            <label class="field">
+              <span class="field-label">保留最近几轮原文</span>
+              <input id="settings-compress-keep-recent" name="compress_keep_recent" type="number" min="1" max="10" step="1" inputmode="numeric">
+              <span class="field-help">1–10 轮；手动压缩也使用这个值。</span>
+            </label>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-title">功能开关</div>
+          <label class="toggle-field" for="settings-web-search-enabled">
+            <input id="settings-web-search-enabled" name="web_search_enabled" type="checkbox">
+            <span class="toggle-copy">
+              <span class="toggle-title">允许联网搜索</span>
+              <span class="field-help">开启后输入框旁显示「联网」开关；仅在 deepseek-flash 下可用。每次发送是否联网由输入框旁开关决定。</span>
+            </span>
+          </label>
+          <label class="toggle-field" for="settings-voice-input-enabled">
+            <input id="settings-voice-input-enabled" name="voice_input_enabled" type="checkbox">
+            <span class="toggle-copy">
+              <span class="toggle-title">允许语音输入</span>
+              <span class="field-help">开启后输入框旁显示麦克风按钮；录音会发送到 DeepSeek ASR 转写，按音频时长计费。</span>
+            </span>
+          </label>
+        </div>
+        <div id="settings-feedback" class="settings-feedback" role="status" hidden></div>
+        <div class="modal-actions">
+          <button id="settings-clear-key-btn" class="text-button danger-text" type="button" hidden>清除已保存的 Key</button>
+          <div class="modal-actions-right">
+            <button id="settings-test-btn" class="secondary-button" type="button">测试连接</button>
+            <button id="settings-save-btn" class="primary-button" type="submit">保存设置</button>
+          </div>
+        </div>
+      </form>
+      <p class="modal-footnote">没有文件读写、代码执行或其它工具；联网搜索与语音输入由 DeepSeek 服务端能力提供，可随时关闭。</p>
+    </div>
+  </div>
+</body>
+</html>
