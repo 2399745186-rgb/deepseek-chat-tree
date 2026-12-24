@@ -1,0 +1,36 @@
+name: Import clean source tree final
+
+on:
+  push:
+    paths:
+      - .github/workflows/import-final.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace non-workflow files from source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f deepseek-chat-tree-source.zip
+          cp deepseek-chat-tree-source.zip "$RUNNER_TEMP/source.zip"
+          rm -rf "$RUNNER_TEMP/unpacked" && mkdir -p "$RUNNER_TEMP/unpacked"
+          unzip -q "$RUNNER_TEMP/source.zip" -d "$RUNNER_TEMP/unpacked"
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cd "$RUNNER_TEMP/unpacked"
+          find . -mindepth 1 -maxdepth 1 ! -name .github -exec cp -a {} "$GITHUB_WORKSPACE/" \;
+          cd "$GITHUB_WORKSPACE"
+          test -f app.py
+          test ! -e deepseek-chat-tree-source.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to import"; exit 0; fi
+          git commit -m "Initial release of deepseek-chat-tree"
+          git push origin HEAD:main
